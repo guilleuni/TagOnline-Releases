@@ -1,14 +1,14 @@
 "use strict";
 const names="Paul|Law|Lei|King|Yoshimitsu|Nina|Hwoarang|Xiaoyu|Eddy|Jin|Julia|Kuma|Bryan|Heihachi|Ogre|Tetsujin|Gun Jack|Roger|Anna|Kazuya|True Ogre|Jack-2|P.Jack|Michelle|Wang|Lee|Armor King|Ganryu|Kunimitsu|Devil|Jun|Bruce|Baek|Unknown|Tiger|Angel|Panda|Alex|Mokujin".split("|");
 const $=id=>document.getElementById(id);
-const tabs=[...document.querySelectorAll("nav button")];
+const tabs=[...document.querySelectorAll("nav button:not(#homeTab)")];
 const ids=duo=>duo.split("-").map(Number);
 const team=duo=>'<span class="team">'+ids(duo).map(id=>names[id]).join(' <i>+</i> ')+'</span>';
 const player=alias=>'<button class="link" data-user="'+alias+'">'+alias+'</button>';
 const rate=t=>100*t.wins/(t.wins+t.losses);
 const percent=t=>'<span class="rate" style="--w:'+rate(t)+'%"></span>'+rate(t).toFixed(1)+'%';
 const date=new Intl.DateTimeFormat("es-PE",{timeZone:"America/Lima",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"});
-let tab=0,teams=[],games=[];
+let tab=-1,teams=[],games=[],spotIndex=0;
 names.map((name,id)=>({name,id})).sort((a,b)=>a.name.localeCompare(b.name)).forEach(f=>$("fighter").add(new Option(f.name,f.id)));
 function demo(){
  const rows=[["condor","3-26"],["bruma","5-7"],["rayo","9-19"],["lince","0-1"],["condor","2-12"],["niebla","10-30"],["costa","4-13"],["selva","8-18"]];
@@ -22,7 +22,25 @@ function demo(){
  }
  return {teams,games:games.slice(0,50)};
 }
+function spotlight(){
+ const t=teams[spotIndex%teams.length];
+ $("next").disabled=teams.length<2;
+ $("spot").innerHTML=t?player(t.owner)+team(t.duo)+'<p><b>'+t.rating+'</b> Elo &nbsp; · &nbsp; '+t.wins+' V / '+t.losses+' D</p>':"A la espera del primer resultado.";
+}
+function dashboard(){
+ spotlight();
+ const stats=[["Jugadores",new Set(teams.map(t=>t.owner)).size],["Dúos clasificados",teams.length],["Partidas puntuadas",teams.reduce((n,t)=>n+t.wins,0)],["Personajes usados",new Set(teams.flatMap(t=>ids(t.duo))).size],["Combinaciones",new Set(teams.map(t=>t.duo)).size],["Elo más alto",teams[0]?.rating??"—"]];
+ $("metrics").innerHTML=stats.map(([l,v])=>"<small><b>"+v+"</b>"+l+"</small>").join("");
+ $("leaders").innerHTML=teams.slice(0,5).map(t=>'<div class="card"><b>#'+t.rank+'</b><div>'+player(t.owner)+'<small>'+team(t.duo)+'</small></div><div><b>'+t.rating+'</b><small>'+rate(t).toFixed(1)+'% V</small></div></div>').join("")||"Sin puestos todavía.";
+ $("feed").innerHTML=games.slice(0,5).map(g=>{
+   const side=(alias,duo)=>'<div>'+player(alias)+' <b>'+(alias===g.winner?'+':'−')+Math.abs(g.delta)+'</b><small>'+team(duo)+'</small></div>';
+   const pair=[side(g.a,g.duo_a),side(g.b,g.duo_b)];
+   if(g.winner===g.b)pair.reverse();
+   return '<div class="match">'+pair.join('<em>VS</em>')+'</div>';
+ }).join("")||"Aún no hay partidas puntuadas.";
+}
 function render(){
+ if(tab===-1){dashboard();return}
  const q=$("search").value.trim().toLowerCase(),f=$("fighter").value,key=$("sort").value;
  const match=(user,duo)=> (f===""||ids(duo).includes(+f))&&[user,...ids(duo).map(id=>names[id])].some(s=>s.toLowerCase().includes(q));
  const results=teams.filter(t=>match(t.owner,t.duo));
@@ -39,6 +57,25 @@ function render(){
      if(g.winner===g.b)pair.reverse();
      return [date.format(new Date(g.played_at)),...pair,"<b>+"+Math.abs(g.delta)+"</b> / −"+Math.abs(g.delta)];
    });
+ }else if(tab===3){
+   headers=["Combinación","Jugadores","Participaciones","V / D","Victorias"];
+   const groups=new Map();
+   for(const t of teams){
+     const s=groups.get(t.duo)||{duo:t.duo,wins:0,losses:0,count:0};
+     s.count++;s.wins+=t.wins;s.losses+=t.losses;groups.set(t.duo,s);
+   }
+   rows=[...groups.values()].filter(s=>match("",s.duo)).sort((a,b)=>b.count-a.count||b.wins-a.wins).map(s=>[team(s.duo),s.count,s.wins+s.losses,s.wins+" / "+s.losses,percent(s)]);
+ }else if(tab===4){
+   headers=["Dúo A","Dúo B","Victorias A / B","% de A · últimas 50 partidas"];
+   const pairs=new Map();
+   for(const g of games){
+     const [a,b]=[g.duo_a,g.duo_b].sort();
+     if(a===b||(!match("",a)&&!match("",b)))continue;
+     const id=a+"/"+b,s=pairs.get(id)||{a,b,wins:0,losses:0};
+     if((g.winner===g.a?g.duo_a:g.duo_b)===a)s.wins++;else s.losses++;
+     pairs.set(id,s);
+   }
+   rows=[...pairs.values()].sort((a,b)=>b.wins+b.losses-a.wins-a.losses).map(s=>[team(s.a),team(s.b),s.wins+" / "+s.losses,percent(s)]);
  }else{
    headers=["Personaje","Dúos","Participaciones","V / D","Victorias"];
    const stats=names.map((name,id)=>({name,id,wins:0,losses:0,count:0}));
@@ -49,19 +86,29 @@ function render(){
 }
 function change(index){
  tab=index;
+ $("home").hidden=tab!==-1;$("listing").hidden=tab===-1;
+ $("homeTab").setAttribute("aria-selected",String(tab===-1));
  tabs.forEach((t,i)=>t.setAttribute("aria-selected",String(i===tab)));
  $("search").value=$("fighter").value="";
- $("search").placeholder=tab===2?"Buscar personaje":"Buscar jugador o personaje";
+ $("search").placeholder=tab>=2?"Buscar personaje":"Buscar jugador o personaje";
  $("fighter").hidden=tab===2;$("sort").hidden=tab!==0;render();
 }
 tabs.forEach((t,i)=>t.onclick=()=>change(i));
 for(const id of ["search","fighter","sort"])$(id).oninput=render;
-$("panel").onclick=e=>{
+$("homeTab").onclick=()=>change(-1);
+$("homeTab").setAttribute("aria-selected","true");
+$("next").onclick=()=>{spotIndex++;spotlight()};
+function lookup(v){change(0);$("search").value=v.trim();render()}
+$("lookup").onsubmit=e=>{e.preventDefault();lookup($("query").value)};
+$("quick").oninput=e=>lookup(e.target.value);
+document.querySelector("main").onclick=e=>{
+ if(e.target.dataset.go!==undefined)change(+e.target.dataset.go);
  const {user,fighter}=e.target.dataset;
  if(fighter!==undefined){change(0);$("fighter").value=fighter;render()}
  if(!user)return;
  $("profile").querySelector("h2").textContent=user;
  $("details").innerHTML=teams.filter(t=>t.owner===user).map(t=>"<p>#"+t.rank+" · "+team(t.duo)+"<br><b>"+t.rating+" Elo</b> · "+t.wins+" V / "+t.losses+" D · "+percent(t)+"</p>").join("");
+ $("details").innerHTML+="<h3>Actividad en las últimas 50 partidas</h3>"+(games.filter(g=>[g.a,g.b].includes(user)).slice(0,8).map(g=>"<small>"+date.format(new Date(g.played_at))+" · vs "+(g.a===user?g.b:g.a)+" · "+(g.winner===user?"Victoria +":"Derrota −")+Math.abs(g.delta)+"</small>").join("")||"Sin resultados recientes");
  $("profile").showModal();
 };
 $("close").onclick=()=>$("profile").close();
@@ -84,7 +131,7 @@ async function load(){
    if(!data.teams.every(t=>valid(t.owner)&&[t.wins,t.losses,t.rating].every(Number.isInteger))||!data.games.every(g=>valid(g.a)&&valid(g.b)&&Number.isInteger(g.delta)&&Number.isFinite(+new Date(g.played_at))))throw Error();
    teams=data.teams.sort((a,b)=>b.rating-a.rating||b.wins-a.wins);games=data.games;
    teams.forEach((t,i)=>t.rank=i+1);
-   $("metrics").innerHTML=[["Jugadores",new Set(teams.map(t=>t.owner)).size],["Dúos",teams.length],["Partidas",teams.reduce((n,t)=>n+t.wins,0)]].map(([l,v])=>"<small><b>"+v+"</b>"+l+"</small>").join("");
+   dashboard();
    render();
  }catch{
    $("mode").textContent="No se pudo actualizar la clasificación. Vuelve a intentarlo.";
