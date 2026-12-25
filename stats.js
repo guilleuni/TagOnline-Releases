@@ -8,7 +8,7 @@ const player=alias=>'<button class="link" data-user="'+alias+'">'+alias+'</butto
 const rate=t=>100*t.wins/(t.wins+t.losses);
 const percent=t=>'<span class="rate" style="--w:'+rate(t)+'%"></span>'+rate(t).toFixed(1)+'%';
 const date=new Intl.DateTimeFormat("es-PE",{timeZone:"America/Lima",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"});
-let tab=-1,teams=[],games=[],spotIndex=0;
+let players=[],unranked=[],tab=-1,teams=[],games=[],spotIndex=0;
 names.map((name,id)=>({name,id})).sort((a,b)=>a.name.localeCompare(b.name)).forEach(f=>$("fighter").add(new Option(f.name,f.id)));
 function demo(){
  const rows=[["condor","3-26"],["bruma","5-7"],["rayo","9-19"],["lince","0-1"],["condor","2-12"],["niebla","10-30"],["costa","4-13"],["selva","8-18"]];
@@ -29,7 +29,9 @@ function spotlight(){
 }
 function dashboard(){
  spotlight();
- const stats=[["Jugadores",new Set(teams.map(t=>t.owner)).size],["Dúos clasificados",teams.length],["Partidas puntuadas",teams.reduce((n,t)=>n+t.wins,0)],["Personajes usados",new Set(teams.flatMap(t=>ids(t.duo))).size],["Combinaciones",new Set(teams.map(t=>t.duo)).size],["Elo más alto",teams[0]?.rating??"—"]];
+ $("unranked").hidden=!unranked.length;
+ $("newPlayers").innerHTML=unranked.slice(0,8).map(player).join("");
+ const stats=[["Jugadores",players.length],["Dúos clasificados",teams.length],["Partidas puntuadas",teams.reduce((n,t)=>n+t.wins,0)],["Personajes usados",new Set(teams.flatMap(t=>ids(t.duo))).size],["Combinaciones",new Set(teams.map(t=>t.duo)).size],["Elo más alto",teams[0]?.rating??"—"]];
  $("metrics").innerHTML=stats.map(([l,v])=>"<small><b>"+v+"</b>"+l+"</small>").join("");
  $("leaders").innerHTML=teams.slice(0,5).map(t=>'<div class="card"><b>#'+t.rank+'</b><div>'+player(t.owner)+'<small>'+team(t.duo)+'</small></div><div><b>'+t.rating+'</b><small>'+rate(t).toFixed(1)+'% V</small></div></div>').join("")||"Sin puestos todavía.";
  $("feed").innerHTML=games.slice(0,5).map(g=>{
@@ -49,6 +51,9 @@ function render(){
    headers=["Puesto","Jugador","Dúo","V / D","Victorias","Elo"];
    const value=t=>key==="rate"?rate(t):t[key];
    rows=results.sort((a,b)=>value(b)-value(a)).map(t=>["#"+t.rank,player(t.owner),team(t.duo),t.wins+" / "+t.losses,percent(t),"<b>"+t.rating+"</b>"]);
+   if(f==="")for(const name of unranked){
+     if(name.toLowerCase().includes(q))rows.push(["—",player(name),"Sin clasificar","0 / 0","—","1000 iniciales"]);
+   }
  }else if(tab===1){
    headers=["Últimas 50 · Lima","Ganador","Rival","Puntos"];
    rows=games.filter(g=>match(g.a,g.duo_a)||match(g.b,g.duo_b)).map(g=>{
@@ -108,6 +113,7 @@ document.querySelector("main").onclick=e=>{
  if(!user)return;
  $("profile").querySelector("h2").textContent=user;
  $("details").innerHTML=teams.filter(t=>t.owner===user).map(t=>"<p>#"+t.rank+" · "+team(t.duo)+"<br><b>"+t.rating+" Elo</b> · "+t.wins+" V / "+t.losses+" D · "+percent(t)+"</p>").join("");
+ if(unranked.includes(user))$("details").innerHTML="<p>Sin clasificar · 1000 puntos iniciales por dúo</p><p>0 victorias · 0 derrotas</p>";
  $("details").innerHTML+="<h3>Actividad en las últimas 50 partidas</h3>"+(games.filter(g=>[g.a,g.b].includes(user)).slice(0,8).map(g=>"<small>"+date.format(new Date(g.played_at))+" · vs "+(g.a===user?g.b:g.a)+" · "+(g.winner===user?"Victoria +":"Derrota −")+Math.abs(g.delta)+"</small>").join("")||"Sin resultados recientes");
  $("profile").showModal();
 };
@@ -129,6 +135,11 @@ async function load(){
    }
    const valid=s=>typeof s==="string"&&/^[A-Za-z0-9_]{2,15}$/.test(s);
    if(!data.teams.every(t=>valid(t.owner)&&[t.wins,t.losses,t.rating].every(Number.isInteger))||!data.games.every(g=>valid(g.a)&&valid(g.b)&&Number.isInteger(g.delta)&&Number.isFinite(+new Date(g.played_at))))throw Error();
+   const registered=data.players??[];
+   if(!Array.isArray(registered)||!registered.every(valid))throw Error();
+   const owners=new Set(data.teams.map(t=>t.owner));
+   players=[...new Set([...registered,...owners])];
+   unranked=players.filter(n=>!owners.has(n));
    teams=data.teams.sort((a,b)=>b.rating-a.rating||b.wins-a.wins);games=data.games;
    teams.forEach((t,i)=>t.rank=i+1);
    dashboard();
