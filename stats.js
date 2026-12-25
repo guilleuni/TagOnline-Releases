@@ -127,7 +127,7 @@ async function load(){
      data=await r.json();
      $("mode").textContent="Supabase · Actualizado "+new Date().toLocaleTimeString("es-PE");
    }
-   const valid=s=>typeof s==="string"&&/^[a-z0-9_]{2,15}$/.test(s);
+   const valid=s=>typeof s==="string"&&/^[A-Za-z0-9_]{2,15}$/.test(s);
    if(!data.teams.every(t=>valid(t.owner)&&[t.wins,t.losses,t.rating].every(Number.isInteger))||!data.games.every(g=>valid(g.a)&&valid(g.b)&&Number.isInteger(g.delta)&&Number.isFinite(+new Date(g.played_at))))throw Error();
    teams=data.teams.sort((a,b)=>b.rating-a.rating||b.wins-a.wins);games=data.games;
    teams.forEach((t,i)=>t.rank=i+1);
