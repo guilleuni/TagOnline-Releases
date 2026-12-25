@@ -2,7 +2,7 @@
 
 Un proyecto de la comunidad para llevar **Tekken Tag Tournament 1** al competitivo online. Estamos en fase de pruebas en Perú.
 
-[**Proyecto Tekken Tag Online · Descargar informe en PDF**](https://github.com/guilleuni/TagOnline-Releases/releases/download/v1.4.3/Proyecto-Tekken-Tag-Online.pdf) · [Estadísticas en vivo](https://guilleuni.github.io/TagOnline-Releases/)
+[**Proyecto Tekken Tag Online · Descargar informe en PDF**](https://github.com/guilleuni/TagOnline-Releases/releases/download/v1.4.4/Proyecto-Tekken-Tag-Online.pdf) · [Estadísticas en vivo](https://guilleuni.github.io/TagOnline-Releases/)
 
 Conoce la beta en tres páginas. Descubre cómo practicar, competir por dúos y seguir tu Elo. La zona de personalización y los escenarios propios son propuestas para futuras versiones.
 
@@ -19,7 +19,7 @@ Descarga el instalador **TagOnline-Setup** con extensión **.exe**. El MSI es un
 3. Usa tu propia copia de `tektagt.zip` de arcade USA C1. La ROM no está incluida. Pulsa **Abrir carpeta ROMs**, copia allí el ZIP sin extraerlo y pulsa **Comprobar y continuar**. También puedes pulsar **Seleccionar ZIP existente**.
 4. Si cambias de carpeta, abre **Tag Online - Configurar ROM** desde Inicio.
 
-El launcher comprueba las actualizaciones firmadas del juego al iniciar. Los instaladores 1.4.3 todavía no tienen firma de editor de Windows.
+El launcher comprueba las actualizaciones firmadas del juego al iniciar. Los instaladores 1.4.4 todavía no tienen firma de editor de Windows.
 
 ## ¿Con qué dúo representarías a Perú? 🇵🇪
 
