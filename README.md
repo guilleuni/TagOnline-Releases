@@ -2,7 +2,7 @@
 
 Un proyecto de la comunidad para llevar **Tekken Tag Tournament 1** al competitivo online. Estamos en fase de pruebas en Perú.
 
-[**Proyecto Tekken Tag Online · Descargar informe en PDF**](https://github.com/guilleuni/TagOnline-Releases/releases/download/v1.7.1/Proyecto-Tekken-Tag-Online.pdf) · [Estadísticas en vivo](https://guilleuni.github.io/TagOnline-Releases/)
+[**Proyecto Tekken Tag Online · Descargar informe en PDF**](https://github.com/guilleuni/TagOnline-Releases/releases/download/v1.7.2/Proyecto-Tekken-Tag-Online.pdf) · [Estadísticas en vivo](https://guilleuni.github.io/TagOnline-Releases/)
 
 Conoce la beta en tres páginas. Descubre cómo practicar, competir por dúos y seguir tu Elo. La zona de personalización y los escenarios propios son propuestas para futuras versiones.
 
@@ -19,7 +19,7 @@ Descarga el instalador **TagOnline-Setup** con extensión **.exe**. El MSI es un
 3. Usa tu propia copia de `tektagt.zip` de arcade USA C1. La ROM no está incluida. Pulsa **Abrir carpeta ROMs**, copia allí el ZIP sin extraerlo y pulsa **Comprobar y continuar**. También puedes pulsar **Seleccionar ZIP existente**.
 4. Si cambias de carpeta, abre **Tag Online - Configurar ROM** desde Inicio.
 
-El launcher comprueba las actualizaciones firmadas del juego al iniciar. Los instaladores 1.7.1 todavía no tienen firma de editor de Windows.
+El launcher comprueba las actualizaciones firmadas del juego al iniciar. Los instaladores 1.7.2 todavía no tienen firma de editor de Windows.
 
 ## ¿Con qué dúo representarías a Perú? 🇵🇪
 
@@ -34,11 +34,14 @@ En **Ranked → Registro / Iniciar sesión**, elige tu nickname público (2 a 15
 **Novedades 1.7.1**. En Práctica pulsa F7 para jugar Arcade especial contra la CPU. Verás los retratos de ambos equipos, el escenario y la señal Ready / Go. Ranked y Arcade especial muestran tres bolitas por lado. Se conserva tu último equipo y sus atuendos. Arcade especial y la vista integrada de Kaillera clásico están en beta.
 
 
+**Novedades 1.7.2**. Al terminar una ronda en Arcade especial o Ranked, verás la celebración del ganador antes de empezar la siguiente. Un empate deja el marcador intacto.
+
+
 **Sesión de Ranked**. Al actualizar, inicia sesión una vez con «Mantener la sesión en esta PC». Después, pulsa «Buscar Ranked» o F6 para entrar directamente. Windows protege la sesión sin guardar tu contraseña. Para cambiar de usuario, abre Mi cuenta y cierra sesión. Entrar en otra PC invalida la sesión anterior.
 
 **Mandos USB**. En F4 → Mando USB puedes comprobar y asignar botones de arcade sticks, Mixbox, Hit Box y gamepads compatibles con XInput o joystick de Windows. Pulsa «Guardar mando». Si tu placa funciona como teclado, usa las teclas de F4. Kaillera clásico mantiene la configuración de su emulador.
 
-**Ranked 1.7.1** permite practicar en un escenario aleatorio mientras buscas rival. Al encontrarlo, revisa la latencia estimada por Lima y acepta con Intro o rechaza con Retroceso. Tienes 20 segundos. El análisis de golpes solo aparece al entrenar.
+**Ranked 1.7.2** permite practicar en un escenario aleatorio mientras buscas rival. Al encontrarlo, revisa la latencia estimada por Lima y acepta con Intro o rechaza con Retroceso. Tienes 20 segundos. El análisis de golpes solo aparece al entrenar.
 
 Gana tres rondas por match. Si ambos aceptan la revancha, los jugadores intercambian lados. Cada match se puntúa por separado cuando coinciden los informes de ambos jugadores. Tras la serie, un rechazo o una desconexión, vuelves a la práctica y a la búsqueda. Esc sale de la cola. Los invitados juegan sin puntos. La beta aún depende de las confirmaciones de ambos jugadores y carece de arbitraje independiente.
 
