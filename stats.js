@@ -5,6 +5,8 @@ const tabs=[...document.querySelectorAll("nav button:not(#homeTab)")];
 const ids=duo=>duo.split("-").map(Number);
 const team=duo=>'<span class="team">'+ids(duo).map(id=>names[id]).join(' <i>+</i> ')+'</span>';
 const player=alias=>'<button class="link" data-user="'+alias+'">'+alias+'</button>';
+const medals="Beginner|1st Dan|2nd Dan|Fighter|Strategist|Combatant|Brawler|Ranger|Cavalry|Warrior|Assailant|Dominator|Vanquisher|Destroyer|Eliminator|Garyu|Shinryu|Tenryu|Mighty Ruler|Flame Ruler|Battle Ruler|Fujin|Raijin|Kishin|Bushin|Tekken King|Tekken Emperor|Tekken God".split("|");
+const medal=t=>Number.isInteger(t.medal)&&medals[t.medal]?'<small>'+medals[t.medal]+' · Racha '+Number(t.streak||0)+'</small>':'';
 const rate=t=>100*t.wins/(t.wins+t.losses);
 const percent=t=>'<span class="rate" style="--w:'+rate(t)+'%"></span>'+rate(t).toFixed(1)+'%';
 const date=new Intl.DateTimeFormat("es-PE",{timeZone:"America/Lima",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"});
@@ -25,13 +27,13 @@ function demo(){
 function spotlight(){
  const t=teams[spotIndex%teams.length];
  $("next").disabled=teams.length<2;
- $("spot").innerHTML=t?player(t.owner)+team(t.duo)+'<p><b>'+t.rating+'</b> Elo &nbsp; · &nbsp; '+t.wins+' V / '+t.losses+' D</p>':"A la espera del primer resultado.";
+ $("spot").innerHTML=t?player(t.owner)+team(t.duo)+'<p><b>'+t.rating+'</b> pts &nbsp; · &nbsp; '+t.wins+' V / '+t.losses+' D</p>':"A la espera del primer resultado.";
 }
 function dashboard(){
  spotlight();
  $("unranked").hidden=!unranked.length;
  $("newPlayers").innerHTML=unranked.slice(0,8).map(player).join("");
- const stats=[["Jugadores",players.length],["Dúos clasificados",teams.length],["Partidas puntuadas",teams.reduce((n,t)=>n+t.wins,0)],["Personajes usados",new Set(teams.flatMap(t=>ids(t.duo))).size],["Combinaciones",new Set(teams.map(t=>t.duo)).size],["Elo más alto",teams[0]?.rating??"—"]];
+ const stats=[["Jugadores",players.length],["Dúos clasificados",teams.length],["Partidas puntuadas",teams.reduce((n,t)=>n+t.wins,0)],["Personajes usados",new Set(teams.flatMap(t=>ids(t.duo))).size],["Combinaciones",new Set(teams.map(t=>t.duo)).size],["Puntaje más alto",teams[0]?.rating??"—"]];
  $("metrics").innerHTML=stats.map(([l,v])=>"<small><b>"+v+"</b>"+l+"</small>").join("");
  $("leaders").innerHTML=teams.slice(0,5).map(t=>'<div class="card"><b>#'+t.rank+'</b><div>'+player(t.owner)+'<small>'+team(t.duo)+'</small></div><div><b>'+t.rating+'</b><small>'+rate(t).toFixed(1)+'% V</small></div></div>').join("")||"Sin puestos todavía.";
  $("feed").innerHTML=games.slice(0,5).map(g=>{
@@ -48,9 +50,9 @@ function render(){
  const results=teams.filter(t=>match(t.owner,t.duo));
  let headers,rows;
  if(tab===0){
-   headers=["Puesto","Jugador","Dúo","V / D","Victorias","Elo"];
+   headers=["Puesto","Jugador","Dúo","V / D","Victorias","Puntos"];
    const value=t=>key==="rate"?rate(t):t[key];
-   rows=results.sort((a,b)=>value(b)-value(a)).map(t=>["#"+t.rank,player(t.owner),team(t.duo),t.wins+" / "+t.losses,percent(t),"<b>"+t.rating+"</b>"]);
+   rows=results.sort((a,b)=>value(b)-value(a)).map(t=>["#"+t.rank,player(t.owner),team(t.duo)+medal(t),t.wins+" / "+t.losses,percent(t),"<b>"+t.rating+"</b>"]);
    if(f==="")for(const name of unranked){
      if(name.toLowerCase().includes(q))rows.push(["—",player(name),"Sin clasificar","0 / 0","—","1000 iniciales"]);
    }
@@ -112,7 +114,7 @@ document.querySelector("main").onclick=e=>{
  if(fighter!==undefined){change(0);$("fighter").value=fighter;render()}
  if(!user)return;
  $("profile").querySelector("h2").textContent=user;
- $("details").innerHTML=teams.filter(t=>t.owner===user).map(t=>"<p>#"+t.rank+" · "+team(t.duo)+"<br><b>"+t.rating+" Elo</b> · "+t.wins+" V / "+t.losses+" D · "+percent(t)+"</p>").join("");
+ $("details").innerHTML=teams.filter(t=>t.owner===user).map(t=>"<p>#"+t.rank+" · "+team(t.duo)+medal(t)+"<br><b>"+t.rating+" pts</b> · "+t.wins+" V / "+t.losses+" D · "+percent(t)+"</p>").join("");
  if(unranked.includes(user))$("details").innerHTML="<p>Sin clasificar · 1000 puntos iniciales por dúo</p><p>0 victorias · 0 derrotas</p>";
  $("details").innerHTML+="<h3>Actividad en las últimas 50 partidas</h3>"+(games.filter(g=>[g.a,g.b].includes(user)).slice(0,8).map(g=>"<small>"+date.format(new Date(g.played_at))+" · vs "+(g.a===user?g.b:g.a)+" · "+(g.winner===user?"Victoria +":"Derrota −")+Math.abs(g.delta)+"</small>").join("")||"Sin resultados recientes");
  $("profile").showModal();
