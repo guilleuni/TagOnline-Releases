@@ -1,12 +1,33 @@
 "use strict";
 const names="Paul|Law|Lei|King|Yoshimitsu|Nina|Hwoarang|Xiaoyu|Eddy|Jin|Julia|Kuma|Bryan|Heihachi|Ogre|Tetsujin|Gun Jack|Roger|Anna|Kazuya|True Ogre|Jack-2|P.Jack|Michelle|Wang|Lee|Armor King|Ganryu|Kunimitsu|Devil|Jun|Bruce|Baek|Unknown|Tiger|Angel|Panda|Alex|Mokujin".split("|");
 const $=id=>document.getElementById(id);
-const tabs=[...document.querySelectorAll("nav button:not(#homeTab)")];
+const tabs=[...document.querySelectorAll("nav button:not(#homeTab):not(#topTab)"),$("topTab")];
 const ids=duo=>duo.split("-").map(Number);
 const team=duo=>'<span class="team">'+ids(duo).map(id=>names[id]).join(' <i>+</i> ')+'</span>';
 const player=alias=>'<button class="link" data-user="'+alias+'">'+alias+'</button>';
 const medals="Beginner|1st Dan|2nd Dan|Fighter|Strategist|Combatant|Brawler|Ranger|Cavalry|Warrior|Assailant|Dominator|Vanquisher|Destroyer|Eliminator|Garyu|Shinryu|Tenryu|Mighty Ruler|Flame Ruler|Battle Ruler|Fujin|Raijin|Kishin|Bushin|Tekken King|Tekken Emperor|Tekken God".split("|");
-const medal=t=>Number.isInteger(t.medal)&&medals[t.medal]?'<small>'+medals[t.medal]+' · Racha '+Number(t.streak||0)+'</small>':'';
+const badge=i=>Number.isInteger(i)&&medals[i]?`<img class="badge" src="medals/${i}.png" width="108" height="48" alt="${medals[i]}" title="${medals[i]}">`:'<small class="unknown">Sin registro</small>';
+function bestTeams(){
+ const best=new Map();
+ for(const t of teams)if(!best.has(t.owner)||t.medal>best.get(t.owner).medal)best.set(t.owner,t);
+ return [...best.values()].sort((a,b)=>b.medal-a.medal||b.rating-a.rating||b.wins-a.wins||a.owner.localeCompare(b.owner));
+}
+function tops(){
+ const ranked=bestTeams(),n=ranked.length;
+ const counts=medals.map((_,i)=>ranked.filter(t=>t.medal===i).length);
+ const rows=counts.map((c,i)=>{
+   const p=n?100*c/n:0;
+   return `<div class="bin" aria-label="${medals[i]}">${badge(i)}<div><span>${medals[i]}</span><div class="track"><div style="width:${p}%"></div></div></div><span>${c}</span><b>${p.toLocaleString('es-PE',{maximumFractionDigits:1})}%</b></div>`;
+ }).reverse();
+ const leaders=ranked.slice(0,10).map((t,i)=>`<div class="card"><b>#${i+1}</b><div>${player(t.owner)}<small>${team(t.duo)}</small><small>${t.rating} pts · ${t.wins} V / ${t.losses} D</small></div>${badge(t.medal)}</div>`);
+ $('tops').innerHTML=`<div class="rankGrid"><div><h2>Top 10 de jugadores</h2><p>Por medalla principal y puntos del dúo.</p>${leaders.join('')||'Sin jugadores clasificados.'}</div>
+ <div><h2>Distribución por medalla</h2><p>Cada jugador cuenta una vez con su mejor dúo. Los porcentajes se calculan sobre los jugadores clasificados.</p>
+ <div class="totals"><b>${n} clasificados</b> · ${unranked.length} sin clasificar</div>
+ <div class="bin labels"><span>Medalla</span><span>Distribución</span><span>N.º</span><span>%</span></div>
+ ${rows.filter((_,i)=>counts[27-i]).join('')||'Aún no hay resultados.'}
+ ${counts.includes(0)?'<details><summary>Medallas sin jugadores ('+counts.filter(c=>!c).length+')</summary>'+rows.filter((_,i)=>!counts[27-i]).join('')+'</details>':''}</div></div>`;
+}
+const medal=t=>Number.isInteger(t.medal)&&medals[t.medal]?'<small>'+badge(t.medal)+' · Racha '+Number(t.streak||0)+'</small>':'';
 const rate=t=>100*t.wins/(t.wins+t.losses);
 const percent=t=>'<span class="rate" style="--w:'+rate(t)+'%"></span>'+rate(t).toFixed(1)+'%';
 const date=new Intl.DateTimeFormat("es-PE",{timeZone:"America/Lima",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"});
@@ -14,20 +35,20 @@ let players=[],unranked=[],tab=-1,teams=[],games=[],spotIndex=0;
 names.map((name,id)=>({name,id})).sort((a,b)=>a.name.localeCompare(b.name)).forEach(f=>$("fighter").add(new Option(f.name,f.id)));
 function demo(){
  const rows=[["condor","3-26"],["bruma","5-7"],["rayo","9-19"],["lince","0-1"],["condor","2-12"],["niebla","10-30"],["costa","4-13"],["selva","8-18"]];
- const teams=rows.map(([owner,duo])=>({owner,duo,rating:1000,wins:0,losses:0})),games=[];
+ const teams=rows.map(([owner,duo],i)=>({owner,duo,medal:9+i,rating:1000,wins:0,losses:0})),games=[];
  for(let i=0;i<96;i++){
    const a=teams[i%8],b=teams[(i*3+1+2*Math.floor(i/8))%8];
    if(a.owner===b.owner)continue;
    const win=(i*13%23)<(a===teams[0]?20:11),delta=Math.round(32*(Number(win)-1/(1+10**((b.rating-a.rating)/400))));
    a.rating+=delta;b.rating-=delta;(win?a:b).wins++;(win?b:a).losses++;
-   games.unshift({a:a.owner,b:b.owner,duo_a:a.duo,duo_b:b.duo,winner:(win?a:b).owner,delta,played_at:new Date(Date.now()-(96-i)*540000)});
+   games.unshift({medal_a:a.medal,medal_b:b.medal,a:a.owner,b:b.owner,duo_a:a.duo,duo_b:b.duo,winner:(win?a:b).owner,delta,played_at:new Date(Date.now()-(96-i)*540000)});
  }
  return {teams,games:games.slice(0,50)};
 }
 function spotlight(){
  const t=teams[spotIndex%teams.length];
  $("next").disabled=teams.length<2;
- $("spot").innerHTML=t?player(t.owner)+team(t.duo)+'<p><b>'+t.rating+'</b> pts &nbsp; · &nbsp; '+t.wins+' V / '+t.losses+' D</p>':"A la espera del primer resultado.";
+ $("spot").innerHTML=t?badge(t.medal)+player(t.owner)+team(t.duo)+'<p><b>'+t.rating+'</b> pts &nbsp; · &nbsp; '+t.wins+' V / '+t.losses+' D</p>':"A la espera del primer resultado.";
 }
 function dashboard(){
  spotlight();
@@ -35,9 +56,9 @@ function dashboard(){
  $("newPlayers").innerHTML=unranked.slice(0,8).map(player).join("");
  const stats=[["Jugadores",players.length],["Dúos clasificados",teams.length],["Partidas puntuadas",teams.reduce((n,t)=>n+t.wins,0)],["Personajes usados",new Set(teams.flatMap(t=>ids(t.duo))).size],["Combinaciones",new Set(teams.map(t=>t.duo)).size],["Puntaje más alto",teams[0]?.rating??"—"]];
  $("metrics").innerHTML=stats.map(([l,v])=>"<small><b>"+v+"</b>"+l+"</small>").join("");
- $("leaders").innerHTML=teams.slice(0,5).map(t=>'<div class="card"><b>#'+t.rank+'</b><div>'+player(t.owner)+'<small>'+team(t.duo)+'</small></div><div><b>'+t.rating+'</b><small>'+rate(t).toFixed(1)+'% V</small></div></div>').join("")||"Sin puestos todavía.";
+ $("leaders").innerHTML=teams.slice(0,5).map(t=>'<div class="card"><b>#'+t.rank+'</b><div>'+player(t.owner)+badge(t.medal)+'<small>'+team(t.duo)+'</small></div><div><b>'+t.rating+'</b><small>'+rate(t).toFixed(1)+'% V</small></div></div>').join("")||"Sin puestos todavía.";
  $("feed").innerHTML=games.slice(0,5).map(g=>{
-   const side=(alias,duo)=>'<div>'+player(alias)+' <b>'+(alias===g.winner?'+':'−')+Math.abs(g.delta)+'</b><small>'+team(duo)+'</small></div>';
+   const side=(alias,duo)=>'<div>'+badge(alias===g.a?g.medal_a:g.medal_b)+player(alias)+' <b>'+(alias===g.winner?'+':'−')+Math.abs(g.delta)+'</b><small>'+team(duo)+'</small></div>';
    const pair=[side(g.a,g.duo_a),side(g.b,g.duo_b)];
    if(g.winner===g.b)pair.reverse();
    return '<div class="match">'+pair.join('<em>VS</em>')+'</div>';
@@ -45,6 +66,7 @@ function dashboard(){
 }
 function render(){
  if(tab===-1){dashboard();return}
+ if(tab===5){tops();return}
  const q=$("search").value.trim().toLowerCase(),f=$("fighter").value,key=$("sort").value;
  const match=(user,duo)=> (f===""||ids(duo).includes(+f))&&[user,...ids(duo).map(id=>names[id])].some(s=>s.toLowerCase().includes(q));
  const results=teams.filter(t=>match(t.owner,t.duo));
@@ -59,7 +81,7 @@ function render(){
  }else if(tab===1){
    headers=["Últimas 50 · Lima","Ganador","Rival","Puntos"];
    rows=games.filter(g=>match(g.a,g.duo_a)||match(g.b,g.duo_b)).map(g=>{
-     const side=(alias,duo)=>player(alias)+"<small>"+team(duo)+"</small>";
+     const side=(alias,duo)=>badge(alias===g.a?g.medal_a:g.medal_b)+player(alias)+"<small>"+team(duo)+"</small>";
      const pair=[side(g.a,g.duo_a),side(g.b,g.duo_b)];
      if(g.winner===g.b)pair.reverse();
      return [date.format(new Date(g.played_at)),...pair,"<b>+"+Math.abs(g.delta)+"</b> / −"+Math.abs(g.delta)];
@@ -93,7 +115,7 @@ function render(){
 }
 function change(index){
  tab=index;
- $("home").hidden=tab!==-1;$("listing").hidden=tab===-1;
+ $("home").hidden=tab!==-1;$("listing").hidden=tab===-1||tab===5;$("tops").hidden=tab!==5;
  $("homeTab").setAttribute("aria-selected",String(tab===-1));
  tabs.forEach((t,i)=>t.setAttribute("aria-selected",String(i===tab)));
  $("search").value=$("fighter").value="";
@@ -113,11 +135,17 @@ document.querySelector("main").onclick=e=>{
  const {user,fighter}=e.target.dataset;
  if(fighter!==undefined){change(0);$("fighter").value=fighter;render()}
  if(!user)return;
+ showProfile(user);
+};
+let viewing;
+function showProfile(user){
+ viewing=user;
+ $("bestBadge").innerHTML=badge(bestTeams().find(t=>t.owner===user)?.medal??9)+'<small>Medalla principal</small>';
  $("profile").querySelector("h2").textContent=user;
  $("details").innerHTML=teams.filter(t=>t.owner===user).map(t=>"<p>#"+t.rank+" · "+team(t.duo)+medal(t)+"<br><b>"+t.rating+" pts</b> · "+t.wins+" V / "+t.losses+" D · "+percent(t)+"</p>").join("");
  if(unranked.includes(user))$("details").innerHTML="<p>Sin clasificar · 1000 puntos iniciales por dúo</p><p>0 victorias · 0 derrotas</p>";
- $("details").innerHTML+="<h3>Actividad en las últimas 50 partidas</h3>"+(games.filter(g=>[g.a,g.b].includes(user)).slice(0,8).map(g=>"<small>"+date.format(new Date(g.played_at))+" · vs "+(g.a===user?g.b:g.a)+" · "+(g.winner===user?"Victoria +":"Derrota −")+Math.abs(g.delta)+"</small>").join("")||"Sin resultados recientes");
- $("profile").showModal();
+ $("details").innerHTML+="<h3>Actividad en las últimas 50 partidas</h3>"+(games.filter(g=>[g.a,g.b].includes(user)).slice(0,8).map(g=>'<div class="history">'+'<div>'+badge(g.medal_a)+g.a+team(g.duo_a)+'</div><div>'+badge(g.medal_b)+g.b+team(g.duo_b)+'</div><small>'+date.format(new Date(g.played_at))+" · "+(g.winner===user?"Victoria +":"Derrota −")+Math.abs(g.delta)+"</small></div>").join("")||"Sin resultados recientes");
+ if(!$("profile").open)$("profile").showModal();
 };
 $("close").onclick=()=>$("profile").close();
 async function load(){
@@ -146,6 +174,7 @@ async function load(){
    teams.forEach((t,i)=>t.rank=i+1);
    dashboard();
    render();
+   if($("profile").open)showProfile(viewing);
  }catch{
    $("mode").textContent="No se pudo actualizar la clasificación. Vuelve a intentarlo.";
  }finally{$("refresh").disabled=false}
