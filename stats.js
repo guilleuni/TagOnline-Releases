@@ -124,7 +124,11 @@ function change(index){
 }
 tabs.forEach((t,i)=>t.onclick=()=>change(i));
 for(const id of ["search","fighter","sort"])$(id).oninput=render;
-$("homeTab").onclick=()=>change(-1);
+function goHome(){
+ $("quick").value=$("query").value="";
+ change(-1);
+}
+$("homeTab").onclick=$("brandHome").onclick=goHome;
 $("homeTab").setAttribute("aria-selected","true");
 $("next").onclick=()=>{spotIndex++;spotlight()};
 function lookup(v){change(0);$("search").value=v.trim();render()}
