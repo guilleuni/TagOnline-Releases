@@ -1,7 +1,7 @@
 "use strict";
 const names="Paul|Law|Lei|King|Yoshimitsu|Nina|Hwoarang|Xiaoyu|Eddy|Jin|Julia|Kuma|Bryan|Heihachi|Ogre|Tetsujin|Gun Jack|Roger|Anna|Kazuya|True Ogre|Jack-2|P.Jack|Michelle|Wang|Lee|Armor King|Ganryu|Kunimitsu|Devil|Jun|Bruce|Baek|Unknown|Tiger|Angel|Panda|Alex|Mokujin".split("|");
 const $=id=>document.getElementById(id);
-const tabs=[...document.querySelectorAll("nav button:not(#homeTab):not(#topTab)"),$("topTab")];
+const tabs=[...document.querySelectorAll("nav button:not(#homeTab):not(#topTab):not(#medalTab)"),$("topTab"),$("medalTab")];
 const ids=duo=>duo.split("-").map(Number);
 const team=duo=>'<span class="team">'+ids(duo).map(id=>names[id]).join(' <i>+</i> ')+'</span>';
 const player=alias=>'<button class="link" data-user="'+alias+'">'+alias+'</button>';
@@ -9,8 +9,57 @@ const medals="Beginner|1st Dan|2nd Dan|Fighter|Strategist|Combatant|Brawler|Rang
 const badge=i=>Number.isInteger(i)&&medals[i]?`<img class="badge" src="medals/${i}.png" width="108" height="48" alt="${medals[i]}" title="${medals[i]}">`:'<small class="unknown">Sin registro</small>';
 function bestTeams(){
  const best=new Map();
- for(const t of teams)if(!best.has(t.owner)||t.medal>best.get(t.owner).medal)best.set(t.owner,t);
+ for(const t of teams){
+   if(!Number.isInteger(t.medal)||!medals[t.medal])continue;
+   const prev=best.get(t.owner);
+   if(!prev||t.medal>prev.medal||(t.medal===prev.medal&&t.rating>prev.rating))best.set(t.owner,t);
+ }
  return [...best.values()].sort((a,b)=>b.medal-a.medal||b.rating-a.rating||b.wins-a.wins||a.owner.localeCompare(b.owner));
+}
+let selectedMedal;
+function distribution(){
+ const root=$("distribution"),ranked=bestTeams(),n=ranked.length;
+ const groups=medals.map((name,i)=>{
+   const members=ranked.filter(t=>t.medal===i),count=members.length;
+   const share=n?100*count/n:0;
+   const pct=share>0&&share<0.1?'&lt;0,1%':share.toLocaleString('es-PE',{maximumFractionDigits:1})+'%';
+   return {name,i,count,share,pct,leader:members[0]};
+ });
+ const focus=document.activeElement.closest('#distribution [data-medal]')?.id;
+ const bars=groups.map(({name,i,share,pct,count})=>
+   `<button id="bar${i}" data-medal="${i}" aria-label="${name}, ${count} de ${n}, ${pct}"><span style="height:${share}%"></span></button>`);
+ const rows=groups.map(({name,i,count,share,pct})=>
+   `<button class="bin" id="rank${i}" data-medal="${i}"><img class="badge" src="medals/${i}.png" alt=""><span>${name}<span class="track"><span style="width:${share}%"></span></span></span><span>${count}</span><b>${pct}</b></button>`);
+ root.innerHTML=`<h2>Distribución por medalla</h2>
+ <div class="totals"><b>${n} clasificados</b> · ${players.length-n} sin clasificar</div>
+ <p>Cada jugador cuenta una vez, con la medalla de su mejor dúo. El porcentaje se calcula sobre los jugadores clasificados.</p>
+ <div id="medalDetail" role="status" aria-atomic="true"></div>
+ <div class="medalBars">${bars.join('')}</div>
+ <div class="ends"><span>Beginner</span><span>Tekken God</span></div>
+ <p>Pasa el cursor, toca una medalla o usa el teclado para ver los detalles.</p>
+ <div class="bin labels"><span>Medalla</span><span>Distribución</span><span>N.º</span><span>%</span></div>${rows.join('')}`;
+ function highlight(i){
+   const {name,count,pct,leader}=groups[i];
+   selectedMedal=i;
+   root.querySelectorAll('[data-medal]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.medal===i)));
+   $('medalDetail').innerHTML=`${badge(i)}<div><b>${name}</b> · ${count} de ${n}
+   <div>${leader?'Líder · '+leader.owner+' · '+leader.rating+' pts':'Sin jugadores en esta medalla'}</div></div><strong>${pct}</strong>`;
+ }
+ function inspect(e){
+   const button=e.target.closest('[data-medal]');
+   if(button&&+button.dataset.medal!==selectedMedal)highlight(+button.dataset.medal);
+ }
+ root.onpointerover=root.onclick=inspect;
+ root.querySelectorAll('[data-medal]').forEach(button=>button.onfocus=inspect);
+ root.onkeydown=e=>{
+   const step={ArrowLeft:-1,ArrowUp:-1,ArrowRight:1,ArrowDown:1}[e.key];
+   if(!step)return;
+   e.preventDefault();
+   const i=+e.target.dataset.medal;
+   $(e.target.id.replace(/\d+$/,String(Math.max(0,Math.min(groups.length-1,i+step))))).focus();
+ };
+ highlight(selectedMedal??groups.reduce((a,b)=>a.count>b.count?a:b).i);
+ if(focus)$(focus).focus({preventScroll:true});
 }
 function tops(){
  const ranked=bestTeams(),n=ranked.length;
@@ -22,7 +71,8 @@ function tops(){
  const leaders=ranked.slice(0,10).map((t,i)=>`<div class="card"><b>#${i+1}</b><div>${player(t.owner)}<small>${team(t.duo)}</small><small>${t.rating} pts · ${t.wins} V / ${t.losses} D</small></div>${badge(t.medal)}</div>`);
  $('tops').innerHTML=`<div class="rankGrid"><div><h2>Top 10 de jugadores</h2><p>Por medalla principal y puntos del dúo.</p>${leaders.join('')||'Sin jugadores clasificados.'}</div>
  <div><h2>Distribución por medalla</h2><p>Cada jugador cuenta una vez con su mejor dúo. Los porcentajes se calculan sobre los jugadores clasificados.</p>
- <div class="totals"><b>${n} clasificados</b> · ${unranked.length} sin clasificar</div>
+ <div class="totals"><b>${n} clasificados</b> · ${players.length-n} sin clasificar</div>
+ <button class="link" data-go="6">Explorar las 28 medallas →</button>
  <div class="bin labels"><span>Medalla</span><span>Distribución</span><span>N.º</span><span>%</span></div>
  ${rows.filter((_,i)=>counts[27-i]).join('')||'Aún no hay resultados.'}
  ${counts.includes(0)?'<details><summary>Medallas sin jugadores ('+counts.filter(c=>!c).length+')</summary>'+rows.filter((_,i)=>!counts[27-i]).join('')+'</details>':''}</div></div>`;
@@ -67,6 +117,7 @@ function dashboard(){
 function render(){
  if(tab===-1){dashboard();return}
  if(tab===5){tops();return}
+ if(tab===6){distribution();return}
  const q=$("search").value.trim().toLowerCase(),f=$("fighter").value,key=$("sort").value;
  const match=(user,duo)=> (f===""||ids(duo).includes(+f))&&[user,...ids(duo).map(id=>names[id])].some(s=>s.toLowerCase().includes(q));
  const results=teams.filter(t=>match(t.owner,t.duo));
@@ -115,7 +166,7 @@ function render(){
 }
 function change(index){
  tab=index;
- $("home").hidden=tab!==-1;$("listing").hidden=tab===-1||tab===5;$("tops").hidden=tab!==5;
+ $("home").hidden=tab!==-1;$("listing").hidden=tab===-1||tab>=5;$("distribution").hidden=tab!==6;$("tops").hidden=tab!==5;
  $("homeTab").setAttribute("aria-selected",String(tab===-1));
  tabs.forEach((t,i)=>t.setAttribute("aria-selected",String(i===tab)));
  $("search").value=$("fighter").value="";

@@ -20,10 +20,10 @@ footer{margin:28px auto 48px;letter-spacing:.4px;text-transform:none}dialog{back
 #brandHome{background:transparent;border:0;padding:0}
 #brandHome:focus-visible{outline:2px solid var(--mint);outline-offset:4px}
 </style>
-<link rel="stylesheet" href="arena.css?v=181">
+<link rel="stylesheet" href="arena.css?v=183">
 <header><button type="button" id="brandHome" aria-label="Tekken Tag 1 Online, volver al inicio"><strong><img src="kazuya-128.png" alt="Kazuya con chullo peruano" width="52" height="52">TEKKEN TAG 1 ONLINE</strong></button><input id="quick" type="search" aria-label="Buscar jugador" placeholder="Buscar jugador…"><a href="https://github.com/guilleuni/TagOnline-Releases/releases/latest">Descargar juego ↗</a></header>
 <main>
-<nav><button id="homeTab">Inicio</button><button id="topTab">Tops</button><button>Clasificación</button><button>Partidas</button><button>Personajes</button><button>Dúos</button><button>Enfrentamientos</button></nav>
+<nav><button id="homeTab">Inicio</button><button id="topTab">Tops</button><button id="medalTab">Medallas</button><button>Clasificación</button><button>Partidas</button><button>Personajes</button><button>Dúos</button><button>Enfrentamientos</button></nav>
 <div class="row"><span id="mode" role="status"></span><button id="refresh">↻ Actualizar</button></div>
 <div id="home">
 <div class="hero">
@@ -40,6 +40,7 @@ footer{margin:28px auto 48px;letter-spacing:.4px;text-transform:none}dialog{back
 <div><div class="row"><h2>Últimas partidas</h2><button data-go="1">Ver todas →</button></div><div id="feed"></div></div></div>
 </div>
 <div id="tops" hidden></div>
+<div id="distribution" hidden></div>
 <div id="listing" hidden>
 <div class="tools"><input type="search" id="search" placeholder="Buscar jugador o personaje" aria-label="Buscar"><select id="fighter" aria-label="Personaje"><option value="">Todos los personajes</option></select><select id="sort" aria-label="Orden"><option value="rating">Más puntos</option><option value="wins">Más victorias</option><option value="rate">Mayor % de victorias</option></select></div>
 <div id="panel"></div>
@@ -48,5 +49,5 @@ footer{margin:28px auto 48px;letter-spacing:.4px;text-transform:none}dialog{back
 </main>
 <dialog id="profile"><div class="row"><h2></h2><div id="bestBadge"></div><button id="close">Cerrar ×</button></div><div id="details"></div></dialog>
 <script src="config.js?v=141"></script>
-<script src="stats.js?v=182"></script>
+<script src="stats.js?v=183"></script>
 </html>
